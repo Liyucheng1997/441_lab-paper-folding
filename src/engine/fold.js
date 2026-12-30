@@ -138,7 +138,8 @@ export function runStep(faces, step) {
   const newCreases = new Map();
   let animErr = 0;
 
-  for (const op of ops) {
+  for (let oi = 0; oi < ops.length; oi++) {
+    const op = ops[oi];
     const type = op.type || 'fold';
     const win = op.win || [0, 1];
     const sel = (w) => !op.select || op.select(view(w));
@@ -150,13 +151,16 @@ export function runStep(faces, step) {
       continue;
     }
 
-    let moved = [], R, fn, flips = true;
+    let moved = [], R, fn, flips = true, bend = null;
 
     if (type === 'flip') {
       const x = op.x || 0;
       R = rotLine([x, -1], [x, 1], Math.PI);
       fn = (t) => rotLine([x, -1], [x, 1], Math.PI * t);
-      for (const w of W) { w.m = R.clone().multiply(w.m); w.anims.push({ win, fn }); w.layer = -w.layer; }
+      let S = 0;
+      for (const w of W) for (const pt of w.poly) S = Math.max(S, Math.abs(ap(w.m, pt)[0] - x));
+      const bend = { kind: 'flip', p: [x, 0], d: [0, 1], n: [-1, 0], ang: Math.PI, S };
+      for (const w of W) { w.m = R.clone().multiply(w.m); w.anims.push({ id: oi, win, fn, bend }); w.layer = -w.layer; }
       continue;
     }
 
@@ -222,9 +226,13 @@ export function runStep(faces, step) {
           dir: op.dir === 'mountain' ? 'mountain' : 'valley', win,
         });
       }
+      // 这一折的弯曲参数：S 是离折线最远的纸边，动画里纸会先翘起远端再压平
+      let S = 0;
+      for (const w of moved) for (const pt of w.poly) { const c = ap(w.m, pt); S = Math.max(S, (c[0] - p[0]) * n[0] + (c[1] - p[1]) * n[1]); }
+      bend = { kind: op.crease ? 'crease' : 'fold', p, d, n, ang, S: Math.max(S, 1e-3) };
       if (op.crease) {
         const cfn = (t) => rotLine(p, q, ang * 0.92 * Math.sin(Math.PI * t));
-        for (const w of moved) w.anims.push({ win, fn: cfn });
+        for (const w of moved) w.anims.push({ id: oi, win, fn: cfn, bend });
         continue;
       }
       R = rotLine(p, q, ang);
@@ -236,6 +244,7 @@ export function runStep(faces, step) {
       const e1 = op.anim(1).elements, e2 = R.elements;
       for (let i = 0; i < 16; i++) animErr = Math.max(animErr, Math.abs(e1[i] - e2[i]));
       fn = op.anim;
+      bend = null;
     }
 
     // 层
@@ -259,9 +268,14 @@ export function runStep(faces, step) {
         for (const w of bk) w.layer = mid - (0.8 * half) / (1 + (ab - w.layer));
       }
     }
+    // even：抬起来的左右两半原来压着不同层数的纸，抬平后把层高找齐，中间才不会露缝
+    if (op.even) {
+      const half = (s) => moved.filter((w) => Math.sign(view(w).p[0]) === s).sort((a, b) => a.layer - b.layer), L = half(-1), Q = half(1);
+      L.forEach((w, i) => { if (Q[i]) w.even = Q[i].even = (w.off0 + Q[i].off0) / 2; });
+    }
     for (const w of moved) {
       w.m = R.clone().multiply(w.m);
-      w.anims.push({ win, fn });
+      w.anims.push({ id: oi, win, fn, bend });
       if (op.tag) w.tags.add(op.tag);
     }
   }
@@ -271,7 +285,7 @@ export function runStep(faces, step) {
     next = faces.map((f) => (newCreases.has(f) ? { ...f, creases: [...f.creases, ...newCreases.get(f)] } : f));
     for (const w of W) { w.m = w.m0; w.layer = w.layer0; }
   } else {
-    next = W.map((w) => ({ poly: w.poly, m: w.m, layer: w.layer, off: w.off0, tags: w.tags, creases: w.creases }));
+    next = W.map((w) => ({ poly: w.poly, m: w.m, layer: w.layer, off: w.even ?? w.off0, tags: w.tags, creases: w.creases }));
     compact(next);
     next.forEach((f, i) => {
       if (isFlat(f.m)) f.off = f.layer * LAYER * sgn(f.m);
@@ -281,13 +295,15 @@ export function runStep(faces, step) {
   }
   const pieces = W.map((w) => ({
     poly: w.poly, m0: w.m0, m1: w.m, off0: w.off0, off1: creaseOnly ? w.off0 : w.off1,
-    anims: w.anims, creases: w.creases,
+    anims: w.anims, creases: w.creases, tags: w.tags, layer: w.layer,
   }));
-  return { pieces, lines, next, animErr };
+  // 只有当所有动作都能弯、并且每片纸在任一时刻最多参与一个折叠时，弯曲才不会把纸扯开；否则整步按硬纸板处理
+  const rigid = pieces.some((p) => p.anims.some((a) => !a.bend)) || pieces.some((p) => p.anims.some((a, i) => p.anims.some((b, j) => j > i && a.win[0] < b.win[1] - 1e-6 && b.win[0] < a.win[1] - 1e-6)));
+  return { pieces, lines, next, animErr, rigid };
 }
 
 export function staticPieces(faces) {
-  return faces.map((f) => ({ poly: f.poly, m0: f.m, m1: f.m, off0: f.off, off1: f.off, anims: [], creases: f.creases }));
+  return faces.map((f) => ({ poly: f.poly, m0: f.m, m1: f.m, off0: f.off, off1: f.off, anims: [], creases: f.creases, tags: f.tags, layer: f.layer }));
 }
 
 const _T = new Matrix4();
@@ -305,6 +321,91 @@ export function pose(piece, t, out) {
   return out;
 }
 
+/* ---------- 会弯的纸 ----------
+ * 硬纸板式的旋转看起来很假：真的纸折过去时，手捏着的那一端先走，折痕处最后才压实。
+ * 这里把“转 ang 度”换成沿折线方向的圆柱面弯曲：离折线 s 处的切线角 φ(s) = φ0 + κ·s，
+ * 位移取 φ 的积分，所以纸面长度不变，而且和没动的那半边在折线上始终连着。 */
+const smooth = (x) => { x = clamp01(x); return x * x * x * (x * (6 * x - 15) + 10); };
+function bendAngles(b, lt) {
+  const lag = 0.12 + 0.26 * Math.min(1, b.S / 0.9);
+  if (b.kind === 'flip') {
+    const mid = b.ang * smooth(lt);
+    return [mid, (0.75 * Math.sin(Math.PI * lt) * Math.min(1, b.S)) / b.S];
+  }
+  let tip, root;
+  if (b.kind === 'crease') {
+    const top = b.ang * 0.97;
+    tip = top * Math.min(smooth(lt / 0.36), 1 - smooth((lt - 0.56) / 0.36));
+    root = top * Math.min(smooth((lt - 0.1) / 0.36), 1 - smooth((lt - 0.62) / 0.38));
+  } else {
+    tip = b.ang * smooth(lt / (1 - lag));
+    root = b.ang * smooth((lt - lag) / (1 - lag));
+  }
+  return [root, (tip - root) / b.S];
+}
+
+// 某一片纸在时刻 t 的变换序列：矩阵和弯曲交替排列，逐个作用在顶点上
+export function poseOps(piece, t, rigid) {
+  if (t <= 0 || !piece.anims.length) return { ops: [piece.m0.elements], off: piece.off0 + (piece.off1 - piece.off0) * ease(clamp01(t)) };
+  if (t >= 1) return { ops: [piece.m1.elements], off: piece.off1 };
+  const ops = [];
+  let m = piece.m0.clone();
+  for (const a of piece.anims) {
+    const lt = clamp01((t - a.win[0]) / (a.win[1] - a.win[0]));
+    if (lt <= 0) continue;
+    if (a.bend && !rigid && lt < 1) {
+      const [phi, k] = bendAngles(a.bend, lt);
+      ops.push(m.elements, { b: a.bend, phi, k });
+      m = new Matrix4();
+    } else m.premultiply(a.fn(ease(lt)));
+  }
+  ops.push(m.elements);
+  return { ops, off: piece.off0 + (piece.off1 - piece.off0) * ease(clamp01(t)) };
+}
+
+// 把纸面坐标 (x, y) 变成空间位置 P 和法线 N（写进 out 的 0..5）
+export function placePoint(po, x, y, out) {
+  let px = x, py = y, pz = po.off, nx = 0, ny = 0, nz = 1;
+  for (const op of po.ops) {
+    if (op.b) {
+      const { p, d, n } = op.b;
+      const rx = px - p[0], ry = py - p[1];
+      const s = rx * n[0] + ry * n[1], u = rx * d[0] + ry * d[1], h = pz;
+      const f = op.phi + op.k * s, sf = Math.sin(f), cf = Math.cos(f);
+      let c, z;
+      if (Math.abs(op.k * s) < 1e-4) { c = s * cf; z = s * sf; }
+      else { c = (sf - Math.sin(op.phi)) / op.k; z = (Math.cos(op.phi) - cf) / op.k; }
+      c -= h * sf; z += h * cf;
+      const nn = nx * n[0] + ny * n[1], nd = nx * d[0] + ny * d[1];
+      const a = nn * cf - nz * sf, b = nn * sf + nz * cf;
+      px = p[0] + d[0] * u + n[0] * c; py = p[1] + d[1] * u + n[1] * c; pz = z;
+      nx = d[0] * nd + n[0] * a; ny = d[1] * nd + n[1] * a; nz = b;
+    } else {
+      const X = op[0] * px + op[4] * py + op[8] * pz + op[12], Y = op[1] * px + op[5] * py + op[9] * pz + op[13], Z = op[2] * px + op[6] * py + op[10] * pz + op[14];
+      const A = op[0] * nx + op[4] * ny + op[8] * nz, B = op[1] * nx + op[5] * ny + op[9] * nz, C = op[2] * nx + op[6] * ny + op[10] * nz;
+      px = X; py = Y; pz = Z; nx = A; ny = B; nz = C;
+    }
+  }
+  out[0] = px; out[1] = py; out[2] = pz; out[3] = nx; out[4] = ny; out[5] = nz;
+  return out;
+}
+
+// 用若干条直线（当前位置坐标）把折好的面再切细，供作品“活过来”时在新的位置弯折
+export function splitFaces(faces, lines) {
+  let W = faces;
+  for (const [p, q] of lines) {
+    const nx = -(q[1] - p[1]), ny = q[0] - p[0];
+    const next = [];
+    for (const f of W) {
+      const s = f.poly.map((pt) => { const c = ap(f.m, pt); return (c[0] - p[0]) * nx + (c[1] - p[1]) * ny; });
+      if (Math.max(...s) <= E || Math.min(...s) >= -E) { next.push(f); continue; }
+      next.push({ ...f, poly: clip(f.poly, s, 1) }, { ...f, poly: clip(f.poly, s, -1) });
+    }
+    W = next;
+  }
+  return W;
+}
+
 export function initialFaces(paper) {
   return [{ poly: paper, m: new Matrix4(), layer: 0, off: 0, tags: new Set(), creases: [] }];
 }
@@ -316,7 +417,7 @@ export function build(model) {
   const frames = [];
   for (const step of model.steps) {
     const r = runStep(faces, step);
-    frames.push({ pieces: r.pieces, lines: r.lines, title: step.title, text: step.text, cam: step.cam, animErr: r.animErr, allowTear: step.allowTear });
+    frames.push({ pieces: r.pieces, lines: r.lines, rigid: r.rigid, faces, title: step.title, text: step.text, cam: step.cam, animErr: r.animErr, allowTear: step.allowTear });
     faces = r.next;
     states.push(faces);
   }

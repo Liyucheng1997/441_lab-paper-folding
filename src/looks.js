@@ -1,0 +1,22 @@
+// 每个作品默认用什么纸、放在什么颜色的桌面上。桌面色同时就是教程页和作品墙的底色。
+export const LOOKS = {
+  dog: { up: '#f8e9d2', down: '#a9602f', pattern: 'plain', bg: '#ffd257' },
+  cat: { up: '#ffeccd', down: '#f4842b', pattern: 'stripe', bg: '#1f7d78' },
+  cup: { up: '#e6f2fb', down: '#2b7fd0', pattern: 'dots', bg: '#f7a994' },
+  heart: { up: '#ffe3e4', down: '#da2a3f', pattern: 'plain', bg: '#f8c3cd' },
+  plane: { up: '#ffffff', down: '#f2553a', pattern: 'plain', bg: '#4aa3df' },
+  fortune: { up: '#ffffff', down: '#f3bf2c', pattern: 'bloom', bg: '#6f58bd' },
+  whale: { up: '#f3f8fc', down: '#2360b8', pattern: 'wave', bg: '#bfe5df' },
+  swan: { up: '#ffffff', down: '#f1f4f9', pattern: 'plain', bg: '#27477a' },
+  boat: { up: '#ffffff', down: '#e6452f', pattern: 'plain', bg: '#8ecbe6' },
+  crane: { up: '#fdeee6', down: '#d8372a', pattern: 'wave', bg: '#a9cfc0' },
+  'cut-heart': { up: '#d9281e', down: '#e04339', pattern: 'plain', bg: '#eef0f3' },
+  'cut-dolls': { up: '#1c8f61', down: '#38a075', pattern: 'plain', bg: '#d3e8b4' },
+  'cut-butterfly': { up: '#6847c2', down: '#7a5ccb', pattern: 'gold', bg: '#bfe2ee' },
+  'cut-star': { up: '#f5b324', down: '#f8c456', pattern: 'plain', bg: '#232c66' },
+  'cut-window': { up: '#d3231b', down: '#dc433b', pattern: 'plain', bg: '#f6bd3d' },
+  'cut-xi': { up: '#f8c84a', down: '#f9d26d', pattern: 'plain', bg: '#c2211d' },
+  'cut-snow': { up: '#f5faff', down: '#ffffff', pattern: 'plain', bg: '#3f7fcb' },
+  'cut-rosette': { up: '#cf2230', down: '#d8434f', pattern: 'plain', bg: '#f5bcb6' },
+  free: { up: '#d9281e', down: '#e04339', pattern: 'plain', bg: '#f6bd3d' },
+};

@@ -11,18 +11,18 @@ export function foldedBox(faces) {
 }
 
 // faces：折好之后的面；shape：{ keep:[多边形], cut:[多边形] }（折好后的坐标）
-export function makeTextures(paper, faces, shape, old) {
+export function makeTextures(paper, faces, shape, old, { size = 1536, modes = ['plain', 'preview', 'cut'] } = {}) {
   let px0 = Infinity, px1 = -Infinity, py0 = Infinity, py1 = -Infinity;
   for (const [x, y] of paper) { px0 = Math.min(px0, x); px1 = Math.max(px1, x); py0 = Math.min(py0, y); py1 = Math.max(py1, y); }
   const pw = px1 - px0, ph = py1 - py0;
-  const W = pw >= ph ? 2048 : Math.round((2048 * pw) / ph), Hh = pw >= ph ? Math.round((2048 * ph) / pw) : 2048;
+  const W = pw >= ph ? size : Math.round((size * pw) / ph), Hh = pw >= ph ? Math.round((size * ph) / pw) : size;
   const sx = W / pw, sy = Hh / ph;
 
   // 折叠空间里的“剪掉区域”蒙版
   const fb = foldedBox(faces);
   const pad = 0.06 * Math.max(fb.x1 - fb.x0, fb.y1 - fb.y0);
   const mx0 = fb.x0 - pad, my1 = fb.y1 + pad, mw = fb.x1 - fb.x0 + 2 * pad, mh = fb.y1 - fb.y0 + 2 * pad;
-  const ms = 1400 / Math.max(mw, mh);
+  const ms = (size * 0.75) / Math.max(mw, mh);
   const mask = document.createElement('canvas');
   mask.width = Math.ceil(mw * ms); mask.height = Math.ceil(mh * ms);
   const mc = mask.getContext('2d');
@@ -63,7 +63,7 @@ export function makeTextures(paper, faces, shape, old) {
   };
 
   const out = {};
-  for (const mode of ['plain', 'preview', 'cut']) {
+  for (const mode of modes) {
     const cv = make(mode);
     const t = new THREE.CanvasTexture(cv);
     t.colorSpace = THREE.SRGBColorSpace;

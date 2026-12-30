@@ -95,6 +95,20 @@ const starCut = (() => {
   return [a, b, [b[0] + 5 * s * nx, b[1] + 5 * s * ny], [a[0] + 5 * s * nx, a[1] + 5 * s * ny]];
 })();
 
+// 蝴蝶的右半边：上翅、下翅、触角，都从折边（x=0）长出来
+const bez = (p0, p1, p2, p3, n = 16) => Array.from({ length: n }, (_, i) => { const t = (i + 1) / n, u = 1 - t; return [0, 1].map((k) => u * u * u * p0[k] + 3 * u * u * t * p1[k] + 3 * u * t * t * p2[k] + t * t * t * p3[k]); });
+const curve = (start, ...segs) => { const out = [start]; for (const s of segs) out.push(...(s.length === 1 ? s : bez(out[out.length - 1], ...s))); return out; };
+const wing = curve([-0.05, 0.3], [[0.1, 0.3]], [[0.2, 0.75], [0.62, 0.98], [0.9, 0.78]], [[1.02, 0.66], [0.86, 0.2], [0.56, 0.02]], [[0.8, -0.04], [0.84, -0.42], [0.62, -0.62]], [[0.5, -0.74], [0.46, -0.9], [0.4, -0.94]], [[0.4, -0.78], [0.3, -0.62], [0.1, -0.3]], [[0.06, -0.52]], [[-0.05, -0.56]]);
+const feeler = curve([0.0, 0.26], [[0.05, 0.6], [0.14, 0.82], [0.3, 0.92]], [[0.34, 0.93]], [[0.35, 0.89]], [[0.2, 0.8], [0.12, 0.58], [0.08, 0.26]]);
+// 囍字的右半边：横、竖都用长条拼
+const box = (x0, y0, x1, y1) => [[x0, y0], [x1, y0], [x1, y1], [x0, y1]];
+const xiKeep = [
+  box(-0.1, 0.60, 0.80, 0.72), box(0.37, 0.42, 0.49, 0.88), box(-0.1, 0.42, 0.72, 0.53),
+  box(0.14, 0.10, 0.72, 0.34), box(0.22, -0.02, 0.33, 0.14), box(0.53, -0.02, 0.64, 0.14), box(-0.1, -0.12, 0.86, 0.0),
+  box(0.14, -0.72, 0.72, -0.24), box(0.37, -0.26, 0.49, -0.1), box(-0.1, -0.52, 0.18, -0.42),
+];
+const xiCut = [box(0.25, 0.17, 0.61, 0.27), box(0.26, -0.61, 0.6, -0.35)];
+
 export const CUT_LEVELS = ['入门', '初级', '中级'];
 export const CUTS = [
   {
@@ -110,6 +124,13 @@ export const CUTS = [
     keep: [doll], cut: [],
   },
   {
+    id: 'cut-butterfly', name: '花蝴蝶', level: 0, minutes: 4, fold: 'half', paper: SQ, color: '#6a4bc4',
+    intro: '对折剪半只，打开以后两边翅膀一模一样。',
+    drawText: '折边是蝴蝶的身体。从折边出发画一片大的上翅、一片小的下翅，头顶画一根弯弯的触角，翅膀里再画几个水滴花纹。',
+    keep: [wing, feeler],
+    cut: [drop(0.3, 48, 0.42, 0.1), drop(0.26, -40, 0.36, 0.085), circle(0.72, 0.42, 0.055), circle(0.52, -0.02, 0.0001)].slice(0, 3).map((s) => s.map(([x, y]) => [x + 0.02, y + 0.06])),
+  },
+  {
     id: 'cut-star', name: '一刀五角星', level: 1, minutes: 4, fold: 'five', paper: SQ, color: '#e2a41f',
     intro: '折成五折，只剪一刀，就是端正的五角星。',
     drawText: '从一条边靠外的位置，斜着向另一条边靠近尖角的位置画一条直线。只剪这一刀，留下带尖角的那一块。',
@@ -121,6 +142,12 @@ export const CUTS = [
     drawText: '外边剪成圆弧形的花瓣；两条折边上各剪半个菱形和半个圆，中间剪一个水滴；尖角剪掉一点。',
     keep: [polar((t) => 0.82 + 0.13 * Math.cos(8 * t))],
     cut: [circle(0, 0, 0.11), drop(0.2, 22.5, 0.42, 0.075), diamond(0.4, 0, 0.11, 0.05), diamond(0.4, 45, 0.11, 0.05), circle(0.7, 0, 0.07), circle(...at(45, 0.7), 0.07)],
+  },
+  {
+    id: 'cut-xi', name: '双喜字', level: 1, minutes: 6, fold: 'half', paper: SQ, color: '#d9281e',
+    intro: '婚礼上贴的红双喜，其实只要剪半边。',
+    drawText: '在折边右侧画一个“喜”字，三条长横要一直画到折边上，打开以后左右两个喜字才会手拉手。',
+    keep: xiKeep, cut: xiCut,
   },
   {
     id: 'cut-snow', name: '六角雪花', level: 2, minutes: 6, fold: 'six', paper: SQ, color: '#4f8fd6',

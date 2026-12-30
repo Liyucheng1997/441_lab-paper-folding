@@ -29,8 +29,8 @@ const dog = {
   steps: [
     { title: '对折成三角形', text: '把纸摆成菱形，上面的角向下对折，和下面的角对齐，压平。', ops: [{ from: [0, 1], to: [0, -1] }] },
     { title: '折出两只耳朵', text: '把左右两个角斜着向下折，让耳朵稍微伸出脸的边缘。', ops: [
-      { line: [[-0.3, 0], [-0.8, -0.2]], move: [-1, 0], win: [0, 0.55] },
-      { line: [[0.3, 0], [0.8, -0.2]], move: [1, 0], win: [0.45, 1] },
+      { line: [[-0.3, 0], [-0.8, -0.2]], move: [-1, 0], win: [0, 0.55], tag: 'earL' },
+      { line: [[0.3, 0], [0.8, -0.2]], move: [1, 0], win: [0.45, 1], tag: 'earR' },
     ] },
     { title: '折出下巴', text: '下面的尖角有两层：前面一层向上折，后面一层向后折。', ops: [
       { line: [[-1, -0.72], [1, -0.72]], move: [0, -1], select: (v) => v.c[1] > 0, win: [0, 0.55] },
@@ -47,8 +47,8 @@ const cat = {
   steps: [
     { title: '对折成三角形', text: '把纸摆成菱形，下面的角向上对折，和上面的角对齐。', ops: [{ from: [0, -1], to: [0, 1] }] },
     { title: '折出两只耳朵', text: '从底边中点出发，把左右两个角斜着向上折，角尖要高出三角形的边。', ops: [
-      { line: [[0, 0], [-0.634, 0.366]], move: [-1, 0], win: [0, 0.55] },
-      { line: [[0, 0], [0.634, 0.366]], move: [1, 0], win: [0.45, 1] },
+      { line: [[0, 0], [-0.634, 0.366]], move: [-1, 0], win: [0, 0.55], tag: 'earL' },
+      { line: [[0, 0], [0.634, 0.366]], move: [1, 0], win: [0.45, 1], tag: 'earR' },
     ] },
     { title: '折下头顶', text: '把中间的顶角向下折，头顶就平了。', ops: [
       { line: [[-1, 0.62], [1, 0.62]], move: [0, 1], select: (v) => Math.abs(v.c[0]) < 0.4 },
@@ -65,8 +65,8 @@ const cup = {
   intro: '真的可以装水的小纸杯。',
   steps: [
     { title: '对折成三角形', text: '把纸摆成菱形，下面的角向上对折。', ops: [{ from: [0, -1], to: [0, 1] }] },
-    { title: '左角折到右边', text: '把左边的角折到右侧斜边上，折完后上边缘要保持水平。', ops: [{ from: [-1, 0], to: [cupC, cupH] }] },
-    { title: '右角折到左边', text: '右边的角同样折到左侧，盖在刚才那一片上面。', ops: [{ from: [1, 0], to: [-cupC, cupH] }] },
+    { title: '左角折到右边', text: '把左边的角折到右侧斜边上，折完后上边缘要保持水平。', ops: [{ from: [-1, 0], to: [cupC, cupH], tag: 'side' }] },
+    { title: '右角折到左边', text: '右边的角同样折到左侧，盖在刚才那一片上面。', ops: [{ from: [1, 0], to: [-cupC, cupH], tag: 'side' }] },
     { title: '前面的角向下折', text: '顶上有两层角，把前面一层向下折，盖住下面的两片。', ops: [
       { line: [[-1, cupH], [1, cupH]], move: [0, 1], select: (v) => v.c[1] < 0 },
     ] },
@@ -176,7 +176,7 @@ const whale = {
     { title: '折出鲸鱼的头', text: '把左边的尖角向右折，角尖碰到两片纸的边缘。', ops: [{ from: [-1, 0], to: [-KA, 0] }] },
     { title: '上下对折', text: '沿中线把上半部分折下来。', ops: [{ line: HL, move: [0, 1] }] },
     { title: '折起尾巴', text: '把右边的尖角斜着向上折，尾巴翘起来。', ops: [
-      { line: [[0.55, 0], [0.31, -0.286]], move: [1, 0] },
+      { line: [[0.55, 0], [0.31, -0.286]], move: [1, 0], tag: 'tail' },
     ] },
     { title: '完成', text: '画上眼睛，可以在尾巴尖剪一刀分成两瓣。' },
   ],
@@ -350,8 +350,8 @@ const crane = {
       { type: 'reverse', line: [headP, [headP[0] + Math.cos(headA), headP[1] + Math.sin(headA)]], move: neckTip, select: (v) => v.has('neck'), front: (v) => v.c[0] < 0 },
     ] },
     { title: '展开翅膀', text: '把前后两片翅膀向下拉开到水平，同时轻轻把背部撑鼓。', cam: [0.55, 0.5, 0.7], allowTear: true, ops: [
-      { line: [PL, PR], move: [0, 1], all: true, deg: 82, select: (v) => Lsq(v) && v.c[0] < -K, hideLine: true },
-      { line: [PL, PR], move: [0, 1], all: true, deg: 82, dir: 'mountain', select: (v) => Rsq(v) && v.c[0] > K, hideLine: true },
+      { line: [PL, PR], move: [0, 1], all: true, even: true, deg: 82, select: (v) => Lsq(v) && v.c[0] < -K, hideLine: true },
+      { line: [PL, PR], move: [0, 1], all: true, even: true, deg: 82, dir: 'mountain', select: (v) => Rsq(v) && v.c[0] > K, hideLine: true },
     ] },
     { title: '完成', text: '千纸鹤完成了。多折几次，折痕会越来越整齐。', allowTear: true },
   ],
